@@ -1,0 +1,1330 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#7C3AED" />
+  <meta name="description" content="Estante colorida para ler e ouvir histórias em voz alta." />
+  <title>BookVibe — Leia e Ouça seus Livros</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="BookVibe" />
+  <style>
+    :root {
+      --bg: #fdf8ff;
+      --surface: #ffffff;
+      --text: #1f1b2e;
+      --muted: #645e78;
+      --border: #ede7f6;
+      --primary: #7c3aed;
+      --primary-hover: #6d28d9;
+      --coral: #ff6b6b;
+      --teal: #14b8a6;
+      --sun: #f59e0b;
+      --mint: #10b981;
+      --pink: #ec4899;
+      --shadow: 0 10px 25px -8px rgba(124, 58, 237, 0.16);
+      --radius: 20px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: linear-gradient(135deg, #fff5f5 0%, #f5f0ff 50%, #ecfeff 100%);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    button, input, textarea, select { font-family: inherit; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border);
+      padding: 12px 16px;
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+
+    .brand-icon {
+      width: 42px; height: 42px; border-radius: 14px;
+      background: linear-gradient(135deg, var(--coral), var(--primary), var(--teal));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; color: #fff;
+      box-shadow: 0 6px 14px rgba(124, 58, 237, 0.25);
+    }
+
+    .brand-title {
+      font-size: 22px; font-weight: 900;
+      background: linear-gradient(90deg, var(--primary), var(--pink), var(--coral));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      line-height: 1.1;
+    }
+
+    .brand-sub { font-size: 11px; font-weight: 700; color: var(--muted); }
+
+    .nav-tabs {
+      display: flex; gap: 6px; background: #f3effa;
+      padding: 4px; border-radius: 999px; flex-wrap: wrap;
+    }
+
+    .nav-tab {
+      border: none; background: transparent; color: var(--muted);
+      font-weight: 800; font-size: 13px; padding: 8px 14px;
+      border-radius: 999px; cursor: pointer; transition: all 0.2s;
+    }
+
+    .nav-tab.active {
+      background: var(--surface); color: var(--primary);
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+    }
+
+    .top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+    .btn {
+      border: none; border-radius: 999px; padding: 10px 18px;
+      font-weight: 800; font-size: 14px; cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+      gap: 6px; transition: transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: linear-gradient(135deg, var(--primary), var(--pink)); color: #fff; box-shadow: 0 6px 16px rgba(124, 58, 237, 0.25); }
+    .btn-teal { background: linear-gradient(135deg, var(--teal), var(--mint)); color: #fff; }
+    .btn-sun { background: linear-gradient(135deg, #f59e0b, #fb923c); color: #fff; }
+    .btn-soft { background: #f3effa; color: var(--primary); }
+    .btn-outline { background: #fff; border: 2px solid var(--border); color: var(--text); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-sm { padding: 7px 12px; font-size: 12px; }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 20px 16px 80px; }
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    .hero {
+      background: linear-gradient(125deg, #7c3aed 0%, #ec4899 52%, #ff6b6b 100%);
+      color: #fff; border-radius: 26px; padding: 24px; margin-bottom: 22px;
+      box-shadow: 0 14px 30px -10px rgba(124, 58, 237, 0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .hero { min-height: 190px; position: relative; overflow: hidden; background: radial-gradient(circle at 82% 18%, rgba(255,255,255,.24), transparent 22%), linear-gradient(120deg,#24104f 0%,#6d28d9 38%,#db2777 72%,#fb7185 100%); }
+    .hero::after { content:'📖'; position:absolute; right:7%; bottom:-30px; font-size:clamp(100px,18vw,170px); opacity:.22; transform:rotate(-13deg); filter:drop-shadow(0 12px 12px rgba(0,0,0,.18)); pointer-events:none; }
+    .hero > div, .hero > button { position:relative; z-index:1; }
+    .hero h1 { font-size: 26px; font-weight: 900; margin-bottom: 6px; }
+    .hero p { font-size: 14px; opacity: 0.95; max-width: 560px; }
+
+    .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .chip {
+      border: 2px solid var(--border); background: #fff; color: var(--muted);
+      font-weight: 800; font-size: 13px; padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    }
+    .chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+    .continue-card {
+      background: #fff; border: 2px solid #e9d5ff; border-radius: 22px;
+      padding: 16px 20px; margin-bottom: 22px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 14px; box-shadow: var(--shadow);
+    }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px; }
+
+    .book-card {
+      background: #fff; border-radius: var(--radius); overflow: hidden;
+      border: 2px solid var(--border); box-shadow: var(--shadow);
+      display: flex; flex-direction: column; transition: transform 0.2s;
+    }
+    .book-card:hover { transform: translateY(-4px); }
+
+    .book-cover {
+      height: 150px; padding: 16px; color: #fff;
+      display: flex; flex-direction: column; justify-content: space-between; position: relative;
+    }
+    .book-badge {
+      align-self: flex-start; background: rgba(255, 255, 255, 0.24);
+      backdrop-filter: blur(6px); padding: 4px 10px; border-radius: 999px;
+      font-size: 11px; font-weight: 800;
+    }
+    .book-emoji { font-size: 46px; position: absolute; right: 16px; bottom: 12px; opacity: 0.92; }
+    .book-body { padding: 16px; flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    .book-title { font-size: 17px; font-weight: 900; line-height: 1.25; }
+    .book-author { font-size: 13px; color: var(--muted); font-weight: 700; }
+
+    .progress-wrap { margin-top: 2px; }
+    .progress-label {
+      display: flex; justify-content: space-between; font-size: 11px;
+      font-weight: 800; color: var(--primary); margin-bottom: 4px; gap: 8px; flex-wrap: wrap;
+    }
+    .progress-bar { width: 100%; height: 8px; background: #f1eafb; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, var(--teal), var(--primary), var(--pink)); border-radius: 999px; transition: width 0.3s; }
+
+    .book-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: auto; padding-top: 6px; }
+
+    .reader-box {
+      border-radius: 26px; padding: 20px; box-shadow: var(--shadow);
+      border: 2px solid var(--border); transition: background 0.3s, color 0.3s;
+    }
+    .theme-claro { background: #ffffff; color: #1f1b2e; }
+    .theme-sepia { background: #fbf0d9; color: #4a3520; }
+    .theme-colorido { background: linear-gradient(160deg, #fff1f2 0%, #f3e8ff 50%, #ecfeff 100%); color: #1f1b2e; }
+    .theme-escuro { background: #181426; color: #f3f0fa; border-color: #2f2848; }
+    .theme-estrelada { background: radial-gradient(circle at top right, #312e81, #0f172a 70%); color: #e2e8f0; border-color: #4338ca; }
+    .theme-retro { background: #f4ead5; color: #2d241b; border-color: #d6c5a5; }
+
+    .reader-toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding-bottom: 14px; margin-bottom: 16px;
+      border-bottom: 2px dashed rgba(124, 58, 237, 0.2);
+    }
+
+    .audio-panel {
+      background: rgba(124, 58, 237, 0.08); border-radius: 18px;
+      padding: 14px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .audio-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    .control-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(255, 255, 255, 0.9); color: #1f1b2e;
+      padding: 6px 12px; border-radius: 999px; font-size: 12px;
+      font-weight: 800; border: 1px solid rgba(124, 58, 237, 0.18);
+    }
+    .control-pill select { border: none; background: transparent; font-weight: 800; color: #4c1d95; font-size: 12px; outline: none; }
+
+    .reader-text { max-width: 760px; margin: 0 auto; line-height: 1.9; padding: 8px 4px; }
+    .sentence { display: inline; padding: 2px 4px; border-radius: 8px; cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .sentence:hover { background: rgba(124, 58, 237, 0.12); }
+    .sentence.active { background: #fde047; color: #1f1b2e; font-weight: 800; box-shadow: 0 2px 8px rgba(250, 204, 21, 0.45); }
+
+    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; margin: 20px 0; }
+    .plan-card {
+      background: #fff; border-radius: 26px; padding: 24px;
+      border: 2px solid var(--border); box-shadow: var(--shadow);
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .plan-card.plus { border-color: var(--primary); background: linear-gradient(180deg, #faf5ff 0%, #ffffff 100%); }
+    .plan-price { font-size: 32px; font-weight: 900; color: var(--primary); }
+    .plan-list { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 14px; font-weight: 700; }
+
+    .coffee-box {
+      background: linear-gradient(135deg, #fffbeb, #fef3c7); border: 2px solid #fcd34d;
+      border-radius: 22px; padding: 20px; display: flex; flex-wrap: wrap;
+      align-items: center; justify-content: space-between; gap: 14px; margin-top: 20px;
+    }
+
+    .tip-card {
+      background: #fff; border-radius: var(--radius); border: 2px solid var(--border);
+      padding: 18px; box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 10px;
+    }
+    .stars { color: #f59e0b; font-size: 14px; letter-spacing: 1px; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(24, 20, 38, 0.55);
+      backdrop-filter: blur(4px); display: none; align-items: center;
+      justify-content: center; z-index: 100; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: #fff; border-radius: 24px; width: 100%; max-width: 560px;
+      max-height: 92vh; overflow-y: auto; padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+    }
+    .settings-modal { max-width: 440px; }
+    .settings-section { border-top: 2px solid var(--border); padding-top: 14px; margin-top: 14px; }
+    .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; font-size: 14px; font-weight: 800; }
+    .settings-note { font-size: 12px; color: var(--muted); font-weight: 700; margin-top: 6px; }
+
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .field label { font-size: 13px; font-weight: 800; color: var(--text); }
+    .field input, .field textarea, .field select {
+      border: 2px solid var(--border); border-radius: 14px; padding: 10px 12px;
+      font-size: 14px; outline: none; background: #fdfbff;
+    }
+    .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--primary); }
+
+    .file-drop {
+      display: block; border: 2px dashed #c4b5fd; background: #f5f3ff;
+      border-radius: 16px; padding: 14px; text-align: center; cursor: pointer;
+      font-weight: 800; color: var(--primary); font-size: 13px; margin-bottom: 12px;
+    }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #1f1b2e; color: #fff; padding: 10px 18px; border-radius: 999px;
+      font-size: 13px; font-weight: 800; z-index: 200; display: none;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
+    }
+    .toast.show { display: block; }
+
+    .badge-plus {
+      background: linear-gradient(135deg, #f59e0b, #ec4899);
+      color: #fff; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 900;
+    }
+
+    /* Visual Upgrade v2: Vibrant top stripe & elevated book covers */
+    .brand-stripes {
+      height: 4px;
+      width: 100%;
+      background: linear-gradient(90deg, #ff6b6b 0%, #f59e0b 25%, #10b981 50%, #14b8a6 75%, #7c3aed 100%);
+    }
+    .book-card {
+      border: 1.5px solid #e9e2f5;
+      transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .book-card:hover {
+      transform: translateY(-6px);
+      box-shadow: 0 18px 34px -12px rgba(124, 58, 237, 0.28);
+    }
+    .book-cover::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 8px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+  </style>
+</head>
+<body>
+  <div class="brand-stripes"></div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" onclick="switchView('estante')">
+        <div class="brand-icon">📚</div>
+        <div>
+          <div class="brand-title">BookVibe</div>
+          <div class="brand-sub">Leia e ouça colorido</div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="estante" onclick="switchView('estante')">Estante</button>
+        <button class="nav-tab" data-tab="dicas" onclick="switchView('dicas')">Dicas de Leitura</button>
+        <button class="nav-tab" data-tab="planos" onclick="switchView('planos')">👑 BookVibe Plus</button>
+      </nav>
+
+      <div class="top-actions">
+        <button class="btn btn-outline btn-sm" onclick="openSettingsModal()" title="Configurações">⚙️ Config</button>
+        <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ Adicionar Texto / Livro</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ESTANTE -->
+    <section id="view-estante" class="section-view active">
+      <div class="hero">
+        <div>
+          <h1>Sua estante alegre que também lê em voz alta 🎧</h1>
+          <p>Escolha uma história colorida ou jogue seu próprio arquivo <strong>.txt</strong> ou <strong>.pdf</strong> para ler e ouvir com acompanhamento frase a frase — tudo salvo automaticamente no seu aparelho.</p>
+        </div>
+        <button class="btn btn-sun" onclick="openAddModal()">📥 Importar PDF / TXT</button>
+      </div>
+
+      <div id="continue-banner"></div>
+      <div class="filters" id="genre-filters"></div>
+      <div class="grid" id="books-grid"></div>
+    </section>
+
+    <!-- LEITOR -->
+    <section id="view-leitor" class="section-view">
+      <div id="reader-container" class="reader-box theme-colorido">
+        <div class="reader-toolbar">
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <button class="btn btn-soft btn-sm" onclick="closeReader()">← Estante</button>
+            <div>
+              <div id="reader-title" style="font-size:18px;font-weight:900;"></div>
+              <div id="reader-meta" style="font-size:12px;opacity:0.8;font-weight:700;"></div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="changeFont(-2)">A-</button>
+            <button class="btn btn-outline btn-sm" onclick="changeFont(2)">A+</button>
+            <select id="theme-select" class="control-pill" onchange="changeTheme(this.value)">
+              <option value="claro">☀️ Claro</option>
+              <option value="sepia">📜 Sépia</option>
+              <option value="colorido">🌈 Colorido</option>
+              <option value="escuro">🌙 Escuro</option>
+              <option value="estrelada">✨ Noite Estrelada</option>
+              <option value="retro">🎞️ Papel Retrô</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="audio-panel">
+          <div class="audio-row">
+            <button id="btn-play" class="btn btn-primary btn-sm" onclick="toggleSpeech()">▶ Ouvir Agora</button>
+            <button class="btn btn-outline btn-sm" onclick="stopSpeech()">⏹ Parar</button>
+            <button class="btn btn-teal btn-sm" onclick="jumpToSaved()">🔖 Continuar de onde parei</button>
+            <button class="btn btn-sun btn-sm" onclick="saveBookmark()">📌 Salvar marcador</button>
+
+            <div class="control-pill">
+              Velocidade:
+              <select id="rate-select" onchange="changeRate(this.value)">
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1.0x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+              </select>
+            </div>
+
+            <div class="control-pill">
+              Idioma:
+              <select id="language-select" onchange="changeLanguage(this.value)">
+                <option value="pt-BR">Português (Brasil)</option>
+                <option value="en-US">English (United States)</option>
+                <option value="es-ES">Español</option>
+                <option value="fr-FR">Français</option>
+                <option value="de-DE">Deutsch</option>
+                <option value="it-IT">Italiano</option>
+              </select>
+            </div>
+            <div class="control-pill">
+              Voz:
+              <select id="voice-select" onchange="savePrefs()"></select>
+            </div>
+            <div class="control-pill">
+              Tipo de voz:
+              <select id="voice-gender" onchange="filterVoices(this.value)">
+                <option value="all">Todas</option><option value="female">Feminina</option><option value="male">Masculina</option>
+              </select>
+            </div>
+            <button class="btn btn-outline btn-sm" type="button" onclick="previewVoice()">🔊 Ouvir voz</button>
+            <small id="voice-help" style="font-size:11px;color:var(--muted);font-weight:700;">As vozes disponíveis dependem das vozes instaladas no aparelho. Use “Ouvir voz” para conferir cada opção.</small>
+          </div>
+
+          <div class="audio-row">
+            <div class="control-pill">
+              🎭 Estilo:
+              <select id="style-select" onchange="changeVoiceStyle(this.value)">
+                <option value="normal">Padrão</option>
+                <option value="story">Contador de Histórias</option>
+                <option value="calm">Calma para Dormir</option>
+                <option value="happy">Alegre & Animada</option>
+              </select>
+            </div>
+
+            <div class="control-pill">
+              🌧️ Som Ambiente:
+              <select id="ambient-select" onchange="changeAmbient(this.value)">
+                <option value="off">Desligado</option>
+                <option value="rain">Chuva Suave</option>
+                <option value="fire">Lareira</option>
+                <option value="cafe">Cafeteria</option>
+              </select>
+            </div>
+
+            <div class="control-pill">
+              ⏲️ Dormir em:
+              <select id="sleep-select" onchange="setSleepTimer(this.value)">
+                <option value="0">Off</option>
+                <option value="15">15 min</option>
+                <option value="30">30 min</option>
+                <option value="45">45 min</option>
+                <option value="60">60 min</option>
+              </select>
+            </div>
+            <span id="sleep-countdown" style="font-size:12px;font-weight:900;color:var(--primary);"></span>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-label">
+              <span id="reader-progress-text">Progresso: 0%</span>
+              <span>Toque em qualquer frase para ouvir a partir dela</span>
+            </div>
+            <div class="progress-bar">
+              <div id="reader-progress-fill" class="progress-fill" style="width:0%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="reader-text" class="reader-text" style="font-size:19px;"></div>
+      </div>
+    </section>
+
+    <!-- DICAS DE LEITURA -->
+    <section id="view-dicas" class="section-view">
+      <div class="hero" style="background:linear-gradient(125deg,#0d9488 0%,#10b981 55%,#f59e0b 100%);">
+        <div>
+          <h1>Dicas de Leitura ⭐</h1>
+          <p>Indicações especiais de livros incríveis. Alguns links podem ser de afiliado — você não paga nada a mais e ajuda a manter o BookVibe gratuito!</p>
+        </div>
+        <button class="btn btn-primary" onclick="openTipModal()">+ Adicionar Dica</button>
+      </div>
+
+      <div class="filters" id="tip-filters"></div>
+      <div class="grid" id="tips-grid"></div>
+    </section>
+
+    <!-- PLANOS -->
+    <section id="view-planos" class="section-view">
+      <div style="text-align:center;max-width:640px;margin:0 auto 18px;">
+        <h1 style="font-size:28px;font-weight:900;margin-bottom:8px;">Planos simples e acessíveis 👑</h1>
+        <p style="color:var(--muted);font-weight:700;">O básico do BookVibe é grátis para sempre. O Plus é para quem quer ainda mais conforto na leitura e narração.</p>
+        <div style="display:inline-flex;background:#f3effa;padding:4px;border-radius:999px;margin-top:14px;">
+          <button id="bill-mensal" class="nav-tab active" onclick="setBilling('mensal')">Mensal</button>
+          <button id="bill-anual" class="nav-tab" onclick="setBilling('anual')">Anual (economize 33%)</button>
+        </div>
+      </div>
+
+      <div class="plans-grid">
+        <div class="plan-card">
+          <div style="font-size:20px;font-weight:900;">Plano Grátis</div>
+          <div class="plan-price">R$ 0,00 <span style="font-size:14px;color:var(--muted);">/ para sempre</span></div>
+          <ul class="plan-list">
+            <li>✅ Estante colorida completa</li>
+            <li>✅ Importe seus próprios arquivos .txt e .pdf</li>
+            <li>✅ Narração sincronizada frase a frase</li>
+            <li>✅ Marcador de progresso automático</li>
+            <li>✅ Temas Claro, Sépia, Colorido e Escuro</li>
+          </ul>
+          <button class="btn btn-soft" onclick="switchView('estante')">Continuar usando grátis</button>
+        </div>
+
+        <div class="plan-card plus">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <div style="font-size:20px;font-weight:900;">BookVibe Plus</div>
+            <span class="badge-plus">RECURSOS EXTRAS</span>
+          </div>
+          <div id="plus-price" class="plan-price">R$ 9,90 <span style="font-size:14px;color:var(--muted);">/ mês</span></div>
+          <ul class="plan-list">
+            <li>✅ Tudo do Plano Grátis</li>
+            <li>✅ Sons de ambiente (Chuva, Lareira, Cafeteria)</li>
+            <li>✅ Estilos de voz expressivos</li>
+            <li>✅ Temporizador de sono automático</li>
+            <li>✅ Temas exclusivos Noite Estrelada e Papel Retrô</li>
+            <li>✅ Experiência 100% sem anúncios</li>
+          </ul>
+          <p style="font-size:13px;color:var(--muted);font-weight:700;">Os recursos extras de leitura estão disponíveis nesta versão do aplicativo.</p>
+        </div>
+      </div>
+
+      <div class="coffee-box">
+        <div>
+          <div style="font-size:18px;font-weight:900;">Me pague um café ☕</div>
+          <div style="font-size:13px;font-weight:700;color:#78350f;">Gostou do BookVibe? Apoie o projeto com um Pix simbólico de R$ 5,00.</div>
+        </div>
+        <button class="btn btn-sun" onclick="copyPix()">Copiar chave Pix</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL ADICIONAR LIVRO -->
+  <div id="modal-book" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 style="font-size:20px;font-weight:900;">Adicionar Texto / Livro</h2>
+        <button class="btn btn-soft btn-sm" onclick="closeAddModal()">Fechar</button>
+      </div>
+
+      <label class="file-drop">
+        📄 Toque aqui para escolher um arquivo <strong>.PDF</strong> ou <strong>.TXT</strong>
+        <input id="file-input" type="file" accept=".txt,.pdf" style="display:none;" onchange="handleFile(this)" />
+      </label>
+      <div id="pdf-status" style="font-size:12px;font-weight:800;color:var(--primary);margin-bottom:10px;display:none;"></div>
+
+      <div class="field">
+        <label>Título do Livro ou História</label>
+        <input id="book-title-input" type="text" placeholder="Ex.: Minha História Favorita" />
+      </div>
+      <div class="field">
+        <label>Autor (opcional)</label>
+        <input id="book-author-input" type="text" placeholder="Ex.: Autor Desconhecido" />
+      </div>
+      <div class="field">
+        <label>Gênero</label>
+        <select id="book-genre-input">
+          <option value="Fantasia">Fantasia</option>
+          <option value="Mistério">Mistério</option>
+          <option value="Romance">Romance</option>
+          <option value="Aventura">Aventura</option>
+          <option value="Pessoal">Meus Livros</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Cole o texto aqui (ou importe o arquivo acima)</label>
+        <textarea id="book-content-input" rows="6" placeholder="Cole seu texto aqui..."></textarea>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;" onclick="saveNewBook()">Salvar na Estante</button>
+    </div>
+  </div>
+
+  <!-- MODAL DICA -->
+  <div id="modal-tip" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h2 style="font-size:20px;font-weight:900;">Adicionar Dica de Leitura</h2>
+        <button class="btn btn-soft btn-sm" onclick="closeTipModal()">Fechar</button>
+      </div>
+
+      <div class="field">
+        <label>Título do Livro</label>
+        <input id="tip-title-input" type="text" placeholder="Ex.: A Biblioteca da Meia-Noite" />
+      </div>
+      <div class="field">
+        <label>Autor</label>
+        <input id="tip-author-input" type="text" placeholder="Ex.: Matt Haig" />
+      </div>
+      <div class="field">
+        <label>Categoria</label>
+        <select id="tip-cat-input">
+          <option value="Suspense & Mistério">Suspense & Mistério</option>
+          <option value="Fantasia & Aventura">Fantasia & Aventura</option>
+          <option value="Desenvolvimento Pessoal">Desenvolvimento Pessoal</option>
+          <option value="Clássicos">Clássicos</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Resumo curto / por que vale ler</label>
+        <textarea id="tip-desc-input" rows="3" placeholder="Escreva sua opinião..."></textarea>
+      </div>
+      <div class="field">
+        <label>Link de Afiliado (opcional)</label>
+        <input id="tip-link-input" type="url" placeholder="https://..." />
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveNewTip()">Salvar Dica</button>
+    </div>
+  </div>
+
+  <!-- MODAL CONFIGURAÇÕES -->
+  <div id="modal-settings" class="modal-backdrop">
+    <div class="modal settings-modal">
+      <div class="modal-head">
+        <h2 style="font-size:20px;font-weight:900;">⚙️ Configurações</h2>
+        <button class="btn btn-soft btn-sm" onclick="closeSettingsModal()">Fechar</button>
+      </div>
+
+      <div class="field">
+        <label>Tema padrão de leitura</label>
+        <select id="cfg-theme">
+          <option value="claro">☀️ Claro</option>
+          <option value="sepia">📜 Sépia</option>
+          <option value="colorido">🌈 Colorido</option>
+          <option value="escuro">🌙 Escuro</option>
+          <option value="estrelada">✨ Noite Estrelada</option>
+          <option value="retro">🎞️ Papel Retrô</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Tamanho da fonte (<span id="cfg-font-val">19px</span>)</label>
+        <input id="cfg-font" type="range" min="14" max="30" step="1" value="19" oninput="document.getElementById('cfg-font-val').textContent=this.value+'px'" />
+      </div>
+
+      <div class="field">
+        <label>Velocidade padrão da voz</label>
+        <select id="cfg-rate">
+          <option value="0.75">0.75x</option>
+          <option value="1">1.0x</option>
+          <option value="1.25">1.25x</option>
+          <option value="1.5">1.5x</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Voz preferida</label>
+        <select id="cfg-voice"></select>
+      </div>
+
+      <div class="settings-row">
+        <span>Retomar automaticamente ao abrir</span>
+        <input id="cfg-autoresume" type="checkbox" style="width:20px;height:20px;" />
+      </div>
+
+      <div class="settings-section">
+        <div style="font-size:14px;font-weight:900;margin-bottom:8px;">Cache e dados do app</div>
+        <button class="btn btn-soft" style="width:100%;margin-bottom:8px;" onclick="clearAppCache()">🔄 Limpar cache e atualizar PWA</button>
+        <button class="btn btn-danger" style="width:100%;" onclick="resetSavedProgress()">🗑️ Limpar histórico salvo de leitura</button>
+        <div class="settings-note">Seus livros adicionados e preferências ficam salvos no aparelho; o cache do PWA é recarregado na hora.</div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%;margin-top:14px;" onclick="saveSettingsModal()">Salvar Configurações</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    if (window.pdfjsLib) {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
+    const DEFAULT_BOOKS = [
+      {
+        id: 'b1',
+        title: 'A Biblioteca das Cores',
+        author: 'Clara Mendes',
+        genre: 'Fantasia',
+        emoji: '🌈',
+        cover: 'linear-gradient(135deg, #ff6b6b, #f59e0b)',
+        content: 'No alto da colina existia uma biblioteca diferente de todas as outras. Cada livro guardava não apenas palavras, mas também cores e sons que flutuavam quando alguém começava a ler. Clara abriu o primeiro volume de capa turquesa e ouviu imediatamente o som suave da chuva de verão. As letras brilhavam devagar, uma frase após a outra, como vaga-lumes guiando o caminho pela história. Desde aquele dia, ninguém mais precisava escolher entre ler em silêncio ou ouvir uma boa narrativa: ali, os livros ganhavam vida do jeito que cada leitor preferisse.'
+      },
+      {
+        id: 'b2',
+        title: 'O Mistério do Farol Antigo',
+        author: 'Henrique Tavares',
+        genre: 'Mistério',
+        emoji: '🗼',
+        cover: 'linear-gradient(135deg, #14b8a6, #3b82f6)',
+        content: 'Na noite de névoa espessa, o farol da ilha piscou três vezes seguidas antes de apagar. O velho caderno encontrado sobre a mesa trazia apenas um mapa rabiscado e uma data antiga. Ao ouvir o vento bater contra as janelas de madeira, Marina seguiu as anotações até a escada em espiral. No último degrau havia uma caixa lacrada com uma bússola que não apontava para o norte, mas para a pequena vila do outro lado da baía.'
+      },
+      {
+        id: 'b3',
+        title: 'Cartas de um Café de Outono',
+        author: 'Sofia Almeida',
+        genre: 'Romance',
+        emoji: '☕',
+        cover: 'linear-gradient(135deg, #ec4899, #8b5cf6)',
+        content: 'Todas as terças-feiras, um bilhete dobrado aparecia embaixo da xícara de cappuccino na mesa perto da janela. Não havia assinatura, apenas uma pequena recomendação de livro e uma frase sobre o clima da semana. Com o tempo, o caderno de leitura da livraria vizinha virou o ponto de encontro de duas pessoas que ainda nem sabiam o nome uma da outra, mas já compartilhavam as mesmas histórias favoritas.'
+      },
+      {
+        id: 'b4',
+        title: 'A Viagem da Bússola Dourada',
+        author: 'Lucas Ribeiro',
+        genre: 'Aventura',
+        emoji: '🧭',
+        cover: 'linear-gradient(135deg, #10b981, #06b6d4)',
+        content: 'Quando o avô entregou a bússola dourada a Pedro, disse apenas que ela mostrava o caminho para os lugares esquecidos nos mapas comuns. Na primeira manhã de férias, a agulha girou até apontar para o trilho antigo atrás da estação. Com uma mochila leve e um livro de anotações, Pedro partiu rumo à aventura mais colorida da sua vida.'
+      }
+    ];
+
+    const DEFAULT_TIPS = [
+      {
+        id: 't1',
+        title: 'A Biblioteca da Meia-Noite',
+        author: 'Matt Haig',
+        cat: 'Fantasia & Aventura',
+        desc: 'Uma história emocionante sobre escolhas, recomeços e as infinitas versões da nossa própria vida.',
+        link: ''
+      },
+      {
+        id: 't2',
+        title: 'Hábitos Atômicos',
+        author: 'James Clear',
+        cat: 'Desenvolvimento Pessoal',
+        desc: 'Dicas práticas e fáceis de aplicar para criar pequenos hábitos diários — inclusive ler alguns minutos por dia.',
+        link: ''
+      },
+      {
+        id: 't3',
+        title: 'O Pequeno Príncipe',
+        author: 'Antoine de Saint-Exupéry',
+        cat: 'Clássicos',
+        desc: 'Um clássico leve, poético e perfeito para ler ou ouvir antes de dormir.',
+        link: ''
+      }
+    ];
+
+    const COVER_PALETTES = [
+      'linear-gradient(135deg, #ff6b6b, #ec4899)',
+      'linear-gradient(135deg, #7c3aed, #3b82f6)',
+      'linear-gradient(135deg, #14b8a6, #10b981)',
+      'linear-gradient(135deg, #f59e0b, #fb923c)'
+    ];
+
+    let books = JSON.parse(localStorage.getItem('bv_books') || 'null') || DEFAULT_BOOKS;
+    let progressMap = JSON.parse(localStorage.getItem('bv_progress') || '{}');
+    let tips = JSON.parse(localStorage.getItem('bv_tips') || 'null') || DEFAULT_TIPS;
+    let prefs = Object.assign({
+      theme: 'colorido',
+      fontSize: 19,
+      rate: '1',
+      voice: '',
+      language: 'pt-BR',
+      autoResume: false
+    }, JSON.parse(localStorage.getItem('bv_prefs') || '{}'));
+
+    let activeGenre = 'Todos';
+    let activeTipCat = 'Todas';
+    let currentBook = null;
+    let sentences = [];
+    let currentIdx = 0;
+    let isSpeaking = false;
+    let speechUtter = null;
+    let allAvailableVoices = [];
+    let voiceGenderFilter = 'all';
+    let billingMode = 'mensal';
+
+    let audioCtx = null;
+    let ambientNode = null;
+    let sleepInterval = null;
+    let sleepSeconds = 0;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2600);
+    }
+
+    function saveAll() {
+      localStorage.setItem('bv_books', JSON.stringify(books));
+      localStorage.setItem('bv_progress', JSON.stringify(progressMap));
+      localStorage.setItem('bv_tips', JSON.stringify(tips));
+      localStorage.setItem('bv_prefs', JSON.stringify(prefs));
+    }
+
+    function switchView(view) {
+      document.querySelectorAll('.section-view').forEach(s => s.classList.remove('active'));
+      document.getElementById('view-' + view).classList.add('active');
+      document.querySelectorAll('.nav-tab[data-tab]').forEach(b => {
+        b.classList.toggle('active', b.dataset.tab === view);
+      });
+      if (view === 'estante') renderShelf();
+      if (view === 'dicas') renderTips();
+    }
+
+    function renderShelf() {
+      const genres = ['Todos', ...new Set(books.map(b => b.genre))];
+      document.getElementById('genre-filters').innerHTML = genres.map(g => `
+        <button class="chip ${activeGenre === g ? 'active' : ''}" onclick="activeGenre='${g}';renderShelf()">${g}</button>
+      `).join('');
+
+      const entries = Object.entries(progressMap).filter(([id]) => books.some(b => b.id === id));
+      const banner = document.getElementById('continue-banner');
+      if (entries.length) {
+        entries.sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+        const [lastId, info] = entries[0];
+        const bk = books.find(b => b.id === lastId);
+        if (bk && info.pct > 0) {
+          banner.innerHTML = `
+            <div class="continue-card">
+              <div>
+                <div style="font-size:12px;font-weight:900;color:var(--primary);">🔖 CONTINUE DE ONDE PAROU</div>
+                <div style="font-size:18px;font-weight:900;">${bk.title}</div>
+                <div style="font-size:13px;color:var(--muted);font-weight:700;">${info.pct}% concluído • retomada exata na leitura e no áudio</div>
+              </div>
+              <button class="btn btn-primary" onclick="openBook('${bk.id}', true)">Continuar agora →</button>
+            </div>
+          `;
+        } else { banner.innerHTML = ''; }
+      } else { banner.innerHTML = ''; }
+
+      const filtered = activeGenre === 'Todos' ? books : books.filter(b => b.genre === activeGenre);
+      document.getElementById('books-grid').innerHTML = filtered.map(b => {
+        const p = progressMap[b.id]?.pct || 0;
+        const isCustom = b.custom ? `<button class="btn btn-danger btn-sm" style="margin-top:6px;width:100%;" onclick="deleteBook('${b.id}')">Excluir livro</button>` : '';
+        return `
+          <div class="book-card">
+            <div class="book-cover" style="background:${b.cover};">
+              <span class="book-badge">${b.genre}</span>
+              <span class="book-emoji">${b.emoji || '📖'}</span>
+            </div>
+            <div class="book-body">
+              <div class="book-title">${b.title}</div>
+              <div class="book-author">${b.author}</div>
+              <div class="progress-wrap">
+                <div class="progress-label"><span>${p > 0 ? p + '% lido' : 'Não iniciado'}</span></div>
+                <div class="progress-bar"><div class="progress-fill" style="width:${p}%;"></div></div>
+              </div>
+              <div class="book-actions">
+                <button class="btn btn-soft btn-sm" onclick="openBook('${b.id}', false)">📖 Ler</button>
+                <button class="btn btn-primary btn-sm" onclick="openBook('${b.id}', true)">🎧 Ouvir</button>
+              </div>
+              ${isCustom}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function splitSentences(text) {
+      const cleaned = text.replace(/\s+/g, ' ').trim();
+      const parts = cleaned.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [cleaned];
+      return parts.map(s => s.trim()).filter(Boolean);
+    }
+
+    function openBook(id, autoPlay) {
+      stopSpeech();
+      currentBook = books.find(b => b.id === id);
+      if (!currentBook) return;
+      sentences = splitSentences(currentBook.content);
+      const saved = progressMap[id];
+      currentIdx = saved && saved.idx < sentences.length ? saved.idx : 0;
+
+      document.getElementById('reader-title').textContent = currentBook.title;
+      document.getElementById('reader-meta').textContent = `${currentBook.author} • ${currentBook.genre} • ${sentences.length} frases`;
+      applyPrefs();
+
+      const textEl = document.getElementById('reader-text');
+      textEl.innerHTML = sentences.map((s, i) => `
+        <span class="sentence ${i === currentIdx ? 'active' : ''}" id="sent-${i}" onclick="selectSentence(${i}, true)">${s}</span>
+      `).join(' ');
+
+      updateReaderProgress();
+      switchView('leitor');
+
+      setTimeout(() => {
+        const active = document.getElementById('sent-' + currentIdx);
+        if (active) active.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+
+      if (autoPlay) {
+        setTimeout(() => startSpeech(currentIdx), 250);
+      }
+    }
+
+    function closeReader() { stopSpeech(); switchView('estante'); }
+
+    function selectSentence(idx, play) {
+      currentIdx = idx;
+      highlightSentence(idx);
+      recordProgress();
+      if (play) { stopSpeech(); startSpeech(idx); }
+    }
+
+    function saveBookmark() {
+      if (!currentBook || !sentences.length) { showToast('Abra um livro para salvar o marcador.'); return; }
+      recordProgress();
+      showToast(`Marcador salvo na frase ${currentIdx + 1}.`);
+    }
+
+    function jumpToSaved() {
+      if (!currentBook) return;
+      const saved = progressMap[currentBook.id];
+      const idx = saved ? saved.idx : 0;
+      selectSentence(idx, false);
+      const el = document.getElementById('sent-' + idx);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Voltou para onde você parou!');
+    }
+
+    function highlightSentence(idx) {
+      document.querySelectorAll('.sentence.active').forEach(el => el.classList.remove('active'));
+      const el = document.getElementById('sent-' + idx);
+      if (el) {
+        el.classList.add('active');
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function recordProgress() {
+      if (!currentBook || !sentences.length) return;
+      const pct = Math.min(100, Math.round(((currentIdx + 1) / sentences.length) * 100));
+      progressMap[currentBook.id] = { idx: currentIdx, pct, updatedAt: Date.now() };
+      saveAll();
+      updateReaderProgress();
+    }
+
+    function updateReaderProgress() {
+      if (!sentences.length) return;
+      const pct = Math.min(100, Math.round(((currentIdx + 1) / sentences.length) * 100));
+      document.getElementById('reader-progress-text').textContent = `Progresso: ${pct}% (frase ${currentIdx + 1} de ${sentences.length})`;
+      document.getElementById('reader-progress-fill').style.width = pct + '%';
+    }
+
+    function classifyVoice(voice) {
+      // Classificação aproximada pelo nome: a voz real é fornecida pelo sistema do aparelho.
+      const n = (voice.name || '').toLowerCase();
+      const femaleHints = ['female','woman','mulher','feminina','feminino','maria','francisca','camila','luciana','helena','ana','joana','sofia','sophia','alice','google português do brasil'];
+      const maleHints = ['male','man','homem','masculina','masculino','antonio','antônio','daniel','jorge','ricardo','paulo','carlos','felipe','bruno','thiago','mateus'];
+      if (femaleHints.some(x => n.includes(x))) return 'female';
+      if (maleHints.some(x => n.includes(x))) return 'male';
+      return 'unknown';
+    }
+
+    function filterVoices(filter) {
+      voiceGenderFilter = filter || 'all';
+      renderVoiceOptions();
+    }
+
+    function renderVoiceOptions() {
+      const sel = document.getElementById('voice-select');
+      if (!sel) return;
+      const lang = (prefs.language || 'pt-BR').toLowerCase();
+      const matching = allAvailableVoices.filter(v => (v.lang || '').toLowerCase() === lang);
+      const languageVoices = matching.length ? matching : allAvailableVoices;
+      const filtered = voiceGenderFilter === 'all' ? languageVoices : languageVoices.filter(v => classifyVoice(v) === voiceGenderFilter);
+      const previous = prefs.voice || sel.value;
+      const safe = v => String(v.name).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
+      sel.innerHTML = filtered.map(v => `<option value="${safe(v)}">${safe(v.name)} (${safe(v.lang)})</option>`).join('') || '<option value="">Nenhuma voz deste tipo disponível no aparelho</option>';
+      if (previous && filtered.some(v => v.name === previous)) sel.value = previous;
+      else if (filtered.length) { sel.value = filtered[0].name; prefs.voice = filtered[0].name; }
+      else { prefs.voice = ''; }
+      const cfg = document.getElementById('cfg-voice');
+      if (cfg) { cfg.innerHTML = sel.innerHTML; cfg.value = sel.value; }
+    }
+
+    function loadVoices() {
+      if (!window.speechSynthesis) return;
+      allAvailableVoices = speechSynthesis.getVoices() || [];
+      renderVoiceOptions();
+      const hint = document.getElementById('voice-help');
+      if (hint) hint.textContent = allAvailableVoices.length ? 'As opções dependem das vozes instaladas no aparelho. A classificação por gênero é aproximada; toque em “Ouvir voz” para conferir.' : 'O aparelho ainda está carregando as vozes. Aguarde alguns segundos e tente novamente.';
+    }
+
+    function changeLanguage(lang) {
+      prefs.language = lang || 'pt-BR';
+      prefs.voice = '';
+      loadVoices();
+      saveAll();
+      if (isSpeaking) startSpeech(currentIdx);
+    }
+
+    function previewVoice() {
+      if (!('speechSynthesis' in window)) { showToast('Este navegador não oferece leitura em voz alta.'); return; }
+      speechSynthesis.cancel();
+      const sample = new SpeechSynthesisUtterance(
+        (prefs.language || 'pt-BR').startsWith('en') ? 'Hello! This is a sample of the selected voice.' :
+        (prefs.language || 'pt-BR').startsWith('es') ? '¡Hola! Esta es una prueba de la voz seleccionada.' :
+        (prefs.language || 'pt-BR').startsWith('fr') ? 'Bonjour ! Ceci est un aperçu de la voix choisie.' :
+        (prefs.language || 'pt-BR').startsWith('de') ? 'Hallo! Dies ist eine Hörprobe der ausgewählten Stimme.' :
+        (prefs.language || 'pt-BR').startsWith('it') ? 'Ciao! Questa è un’anteprima della voce selezionata.' :
+        'Olá! Esta é uma demonstração da voz selecionada.'
+      );
+      sample.lang = prefs.language || 'pt-BR';
+      const chosen = speechSynthesis.getVoices().find(v => v.name === document.getElementById('voice-select').value);
+      if (chosen) sample.voice = chosen;
+      sample.rate = 1;
+      speechSynthesis.speak(sample);
+    }
+
+    if (window.speechSynthesis) {
+      speechSynthesis.onvoiceschanged = loadVoices;
+      loadVoices();
+    }
+
+    function toggleSpeech() {
+      if (isSpeaking) stopSpeech();
+      else startSpeech(currentIdx);
+    }
+
+    function startSpeech(idx) {
+      if (!('speechSynthesis' in window)) { showToast('Seu navegador não suporta narração em voz alta.'); return; }
+      speechSynthesis.cancel();
+      isSpeaking = true;
+      document.getElementById('btn-play').textContent = '⏸ Pausar';
+      speakStep(idx);
+    }
+
+    function speakStep(idx) {
+      if (!isSpeaking || idx >= sentences.length) { stopSpeech(); return; }
+      currentIdx = idx;
+      highlightSentence(idx);
+      recordProgress();
+
+      const utter = new SpeechSynthesisUtterance(sentences[idx]);
+      utter.lang = prefs.language || 'pt-BR';
+      const baseRate = parseFloat(document.getElementById('rate-select').value || '1');
+      const style = document.getElementById('style-select').value;
+      if (style === 'calm') { utter.rate = Math.max(0.65, baseRate - 0.15); utter.pitch = 0.9; }
+      else if (style === 'happy') { utter.rate = Math.min(1.6, baseRate + 0.1); utter.pitch = 1.15; }
+      else if (style === 'story') { utter.rate = Math.max(0.75, baseRate - 0.05); utter.pitch = 1.02; }
+      else { utter.rate = baseRate; utter.pitch = 1; }
+
+      const voiceName = document.getElementById('voice-select').value;
+      const vObj = speechSynthesis.getVoices().find(v => v.name === voiceName);
+      if (vObj) utter.voice = vObj;
+
+      utter.onend = () => { if (isSpeaking) speakStep(idx + 1); };
+      utter.onerror = (event) => { isSpeaking = false; document.getElementById('btn-play').textContent = '▶ Ouvir Agora'; if (event && event.error !== 'canceled' && event.error !== 'interrupted') showToast('Esta voz não conseguiu ler. Experimente outra voz.'); };
+      speechUtter = utter;
+      speechSynthesis.speak(utter);
+    }
+
+    function stopSpeech() {
+      isSpeaking = false;
+      if ('speechSynthesis' in window) speechSynthesis.cancel();
+      const btn = document.getElementById('btn-play');
+      if (btn) btn.textContent = '▶ Ouvir Agora';
+    }
+
+    function changeRate(val) { prefs.rate = val; savePrefs(); if (isSpeaking) startSpeech(currentIdx); }
+
+    function changeFont(delta) {
+      prefs.fontSize = Math.min(30, Math.max(14, (prefs.fontSize || 19) + delta));
+      applyPrefs(); saveAll();
+    }
+
+    function changeTheme(t) {
+      prefs.theme = t; applyPrefs(); saveAll();
+    }
+
+    function changeVoiceStyle(val) {
+      if (isSpeaking) startSpeech(currentIdx);
+    }
+
+    function applyPrefs() {
+      const box = document.getElementById('reader-container');
+      box.className = 'reader-box theme-' + (prefs.theme || 'colorido');
+      document.getElementById('theme-select').value = prefs.theme || 'colorido';
+      document.getElementById('rate-select').value = prefs.rate || '1';
+      document.getElementById('reader-text').style.fontSize = (prefs.fontSize || 19) + 'px';
+    }
+
+    function savePrefs() {
+      prefs.voice = document.getElementById('voice-select').value;
+      const lang = document.getElementById('language-select');
+      if (lang) prefs.language = lang.value;
+      saveAll();
+    }
+
+    function changeAmbient(type) {
+      if (ambientNode) { ambientNode.stop(); ambientNode = null; }
+      if (type === 'off') return;
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const bufferSize = audioCtx.sampleRate * 2;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer; noise.loop = true;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = type === 'rain' ? 900 : type === 'fire' ? 350 : 600;
+      const gain = audioCtx.createGain();
+      gain.gain.value = type === 'rain' ? 0.05 : 0.04;
+      noise.connect(filter); filter.connect(gain); gain.connect(audioCtx.destination);
+      noise.start(); ambientNode = noise;
+      showToast('Som ambiente ativado!');
+    }
+
+    function setSleepTimer(mins) {
+      mins = parseInt(mins, 10);
+      clearInterval(sleepInterval);
+      sleepSeconds = mins * 60;
+      const out = document.getElementById('sleep-countdown');
+      if (!mins) { out.textContent = ''; return; }
+      sleepInterval = setInterval(() => {
+        sleepSeconds--;
+        const m = Math.floor(sleepSeconds / 60);
+        const s = String(sleepSeconds % 60).padStart(2, '0');
+        out.textContent = `Pausa em ${m}:${s}`;
+        if (sleepSeconds <= 0) {
+          clearInterval(sleepInterval); stopSpeech(); changeAmbient('off');
+          out.textContent = ''; showToast('Temporizador concluído. Boa noite! 🌙');
+        }
+      }, 1000);
+    }
+
+    function openAddModal() { document.getElementById('modal-book').classList.add('open'); }
+    function closeAddModal() { document.getElementById('modal-book').classList.remove('open'); }
+
+    async function handleFile(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const status = document.getElementById('pdf-status');
+      const titleInput = document.getElementById('book-title-input');
+      if (!titleInput.value.trim()) titleInput.value = file.name.replace(/\.(txt|pdf)$/i, '');
+
+      if (file.name.toLowerCase().endsWith('.txt')) {
+        document.getElementById('book-content-input').value = await file.text();
+        status.style.display = 'block';
+        status.textContent = 'Arquivo TXT carregado com sucesso!';
+      } else if (file.name.toLowerCase().endsWith('.pdf')) {
+        if (!window.pdfjsLib) { showToast('Biblioteca de PDF indisponível offline.'); return; }
+        status.style.display = 'block';
+        status.textContent = 'Lendo páginas do PDF...';
+        try {
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+          let fullText = '';
+          for (let i = 1; i <= pdf.numPages; i++) {
+            status.textContent = `Extraindo página ${i} de ${pdf.numPages}...`;
+            const page = await pdf.getPage(i);
+            const content = await page.getTextContent();
+            fullText += content.items.map(it => it.str).join(' ') + '\n';
+          }
+          document.getElementById('book-content-input').value = fullText.trim();
+          status.textContent = `PDF pronto! (${pdf.numPages} páginas extraídas)`;
+        } catch (err) {
+          status.textContent = 'Não foi possível ler este PDF. Tente outro arquivo ou cole o texto.';
+        }
+      }
+    }
+
+    function saveNewBook() {
+      const title = document.getElementById('book-title-input').value.trim();
+      const author = document.getElementById('book-author-input').value.trim() || 'Autor Desconhecido';
+      const genre = document.getElementById('book-genre-input').value;
+      const content = document.getElementById('book-content-input').value.trim();
+      if (!title || !content) { showToast('Preencha o título e o texto do livro.'); return; }
+      books.unshift({
+        id: 'c_' + Date.now(), title, author, genre, emoji: '📘',
+        cover: COVER_PALETTES[books.length % COVER_PALETTES.length], content, custom: true
+      });
+      saveAll(); closeAddModal();
+      document.getElementById('book-title-input').value = '';
+      document.getElementById('book-author-input').value = '';
+      document.getElementById('book-content-input').value = '';
+      document.getElementById('pdf-status').style.display = 'none';
+      switchView('estante'); showToast('Livro adicionado à sua estante!');
+    }
+
+    function deleteBook(id) {
+      if (!confirm('Deseja excluir este livro da estante?')) return;
+      books = books.filter(b => b.id !== id);
+      delete progressMap[id];
+      saveAll(); renderShelf(); showToast('Livro removido.');
+    }
+
+    function renderTips() {
+      const cats = ['Todas', 'Suspense & Mistério', 'Fantasia & Aventura', 'Desenvolvimento Pessoal', 'Clássicos'];
+      document.getElementById('tip-filters').innerHTML = cats.map(c => `
+        <button class="chip ${activeTipCat === c ? 'active' : ''}" onclick="activeTipCat='${c}';renderTips()">${c}</button>
+      `).join('');
+
+      const list = activeTipCat === 'Todas' ? tips : tips.filter(t => t.cat === activeTipCat);
+      document.getElementById('tips-grid').innerHTML = list.map(t => `
+        <div class="tip-card">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="badge-plus" style="background:var(--teal);">${t.cat}</span>
+            <span class="stars">★★★★★</span>
+          </div>
+          <div style="font-size:17px;font-weight:900;">${t.title}</div>
+          <div style="font-size:12px;color:var(--muted);font-weight:800;">${t.author}</div>
+          <div style="font-size:13px;color:var(--text);">${t.desc}</div>
+          <div style="display:flex;gap:8px;margin-top:auto;padding-top:6px;">
+            ${t.link ? `<a class="btn btn-sun btn-sm" href="${t.link}" target="_blank" rel="noopener">Ver na Loja (Afiliado)</a>` : `<button class="btn btn-soft btn-sm" onclick="showToast('Adicione seu link de afiliado ao criar a dica!')">Sem link cadastrado</button>`}
+            <button class="btn btn-danger btn-sm" onclick="deleteTip('${t.id}')">Excluir</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function openTipModal() { document.getElementById('modal-tip').classList.add('open'); }
+    function closeTipModal() { document.getElementById('modal-tip').classList.remove('open'); }
+
+    function saveNewTip() {
+      const title = document.getElementById('tip-title-input').value.trim();
+      const author = document.getElementById('tip-author-input').value.trim() || 'Autor';
+      const cat = document.getElementById('tip-cat-input').value;
+      const desc = document.getElementById('tip-desc-input').value.trim();
+      const link = document.getElementById('tip-link-input').value.trim();
+      if (!title || !desc) { showToast('Preencha título e resumo.'); return; }
+      tips.unshift({ id: 't_' + Date.now(), title, author, cat, desc, link });
+      saveAll(); closeTipModal();
+      document.getElementById('tip-title-input').value = '';
+      document.getElementById('tip-author-input').value = '';
+      document.getElementById('tip-desc-input').value = '';
+      document.getElementById('tip-link-input').value = '';
+      renderTips(); showToast('Dica salva!');
+    }
+
+    function deleteTip(id) { tips = tips.filter(t => t.id !== id); saveAll(); renderTips(); showToast('Dica removida.'); }
+
+    function setBilling(mode) {
+      billingMode = mode;
+      document.getElementById('bill-mensal').classList.toggle('active', mode === 'mensal');
+      document.getElementById('bill-anual').classList.toggle('active', mode === 'anual');
+      document.getElementById('plus-price').innerHTML = mode === 'mensal'
+        ? 'R$ 9,90 <span style="font-size:14px;color:var(--muted);">/ mês</span>'
+        : 'R$ 79,90 <span style="font-size:14px;color:var(--muted);">/ ano</span>';
+    }
+
+
+    function copyPix() {
+      const key = 'seu-pix@bookvibe.app';
+      if (navigator.clipboard) navigator.clipboard.writeText(key).then(() => showToast('Chave Pix copiada: ' + key));
+      else showToast('Chave Pix: ' + key);
+    }
+
+    function openSettingsModal() {
+      const voiceSel = document.getElementById('cfg-voice');
+      const mainVoiceSel = document.getElementById('voice-select');
+      voiceSel.innerHTML = mainVoiceSel.innerHTML || '<option value="">Voz padrão</option>';
+      voiceSel.value = prefs.voice || '';
+      const languageControl = document.getElementById('language-select');
+      if (languageControl) languageControl.value = prefs.language || 'pt-BR';
+      document.getElementById('cfg-theme').value = prefs.theme || 'colorido';
+      document.getElementById('cfg-font').value = prefs.fontSize || 19;
+      document.getElementById('cfg-font-val').textContent = (prefs.fontSize || 19) + 'px';
+      document.getElementById('cfg-rate').value = prefs.rate || '1';
+      document.getElementById('cfg-autoresume').checked = Boolean(prefs.autoResume);
+      document.getElementById('modal-settings').classList.add('open');
+    }
+
+    function closeSettingsModal() { document.getElementById('modal-settings').classList.remove('open'); }
+
+    function saveSettingsModal() {
+      const chosenTheme = document.getElementById('cfg-theme').value;
+      prefs.theme = chosenTheme;
+      prefs.fontSize = parseInt(document.getElementById('cfg-font').value, 10) || 19;
+      prefs.rate = document.getElementById('cfg-rate').value || '1';
+      prefs.voice = document.getElementById('cfg-voice').value || '';
+      prefs.language = document.getElementById('language-select').value || 'pt-BR';
+      prefs.autoResume = document.getElementById('cfg-autoresume').checked;
+      const mainVoiceSel = document.getElementById('voice-select');
+      if (mainVoiceSel && prefs.voice) mainVoiceSel.value = prefs.voice;
+      saveAll();
+      if (currentBook) applyPrefs();
+      closeSettingsModal();
+      showToast('Configurações salvas!');
+    }
+
+    async function clearAppCache() {
+      try {
+        if ('caches' in window) {
+          const keys = await caches.keys();
+          await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if ('serviceWorker' in navigator) {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map(r => r.unregister()));
+        }
+        showToast('Cache limpo! Recarregando...');
+        setTimeout(() => location.reload(), 800);
+      } catch (e) {
+        showToast('Não foi possível limpar o cache agora.');
+      }
+    }
+
+    function resetSavedProgress() {
+      if (!confirm('Limpar o progresso salvo de leitura dos livros?')) return;
+      progressMap = {}; saveAll(); renderShelf();
+      showToast('Histórico de leitura limpo.');
+    }
+
+    // Init
+    renderShelf();
+    renderTips();
+    const languageControl = document.getElementById('language-select');
+    if (languageControl) languageControl.value = prefs.language || 'pt-BR';
+    loadVoices();
+    setTimeout(loadVoices, 700);
+    setTimeout(loadVoices, 1800);
+
+    if (prefs.autoResume) {
+      const entries = Object.entries(progressMap).filter(([id]) => books.some(b => b.id === id));
+      if (entries.length) {
+        entries.sort((a, b) => (b[1].updatedAt || 0) - (a[1].updatedAt || 0));
+        const [lastId, info] = entries[0];
+        if (info && info.pct > 0 && info.pct < 100) {
+          setTimeout(() => openBook(lastId, false), 150);
+        }
+      }
+    }
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
